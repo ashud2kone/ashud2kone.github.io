@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>India inflation case study | Ashutosh Dubey</title>
+<meta name="description" content="Ten years of official Indian price data, cleaned, rebuilt and checked against the published inflation rate. An Excel case study.">
+<link rel="canonical" href="https://ashud2kone.github.io/projects/india-inflation.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="What really drives inflation in India">
+<meta property="og:description" content="An Excel case study on ten years of official price data by Ashutosh Dubey.">
+<meta property="og:url" content="https://ashud2kone.github.io/projects/india-inflation.html">
+<meta property="og:image" content="https://ashud2kone.github.io/assets/img/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2743d9">
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="case" style="--field:#2743d9;--on:#ffffff">
+<a class="skip" href="#summary">Skip to the case study</a>
+
+<div class="field">
+  <header class="top">
+    <a class="name" href="../index.html">Ashutosh Dubey</a>
+    <nav aria-label="Main">
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#experience">Experience</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </header>
+  <div class="phead">
+    <div class="wide">
+      <h1>Was 2019 or 2022 worse for inflation? It depends how you measure.</h1>
+      <p class="lead">I took ten years of India’s official price data, fixed its gaps in the open, and used it to answer five questions about what makes prices rise.</p>
+      <dl class="meta">
+        <div><dt>Tools</dt><dd>Excel</dd></div>
+        <div><dt>Data</dt><dd>Official CPI from MoSPI, crude oil prices from PPAC</dd></div>
+        <div><dt>Finished</dt><dd>December 2026</dd></div>
+      </dl>
+      <div class="btns">
+        <a class="btn main" href="https://github.com/ashud2kone/india-cpi-inflation-analysis">Files on GitHub</a>
+        <a class="btn" href="#explore">Explore the data</a>
+      </div>
+      <figure class="heropic">
+        <figcaption class="cap">Inflation in India, year on year, January 2017 to May 2023</figcaption>
+        <div id="hero"></div>
+      </figure>
+    </div>
+  </div>
+</div>
+
+<nav class="toc" aria-label="On this page"><div>
+  <a href="#summary">Summary</a>
+  <a href="#data">Data</a>
+  <a href="#explore">Explore</a>
+  <a href="#peak">The peak</a>
+  <a href="#food">Food</a>
+  <a href="#lockdown">Lockdown</a>
+  <a href="#oil">Oil</a>
+  <a href="#dashboard">Dashboard</a>
+  <a href="#limits">Limits</a>
+</div></nav>
+
+<main>
+  <section class="band" id="summary">
+    <div class="wide split">
+      <div><h2>The short version</h2></div>
+      <div>
+        <p class="big">The Consumer Price Index tracks what households pay for everything from cereals to school fees. The brief was to turn ten years of it into a one-page view for the National Statistical Office, as a case study.</p>
+        <ul class="keys">
+          <li><b>7.35%</b>my rate for December 2019, identical to the official figure</li>
+          <li><b>2022</b>was the worst year on average, at 6.62%</li>
+          <li><b>+1.7 pts</b>on food inflation in the year after the first lockdown</li>
+          <li><b>0.40</b>was the strongest link to crude oil, and only a moderate one</li>
+        </ul>
+        <p style="margin-top:34px"><strong>The main lesson:</strong> the sharpest spikes came from food supply, such as onions in 2019. Anyone forecasting inflation should watch harvests and supply chains as closely as oil.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="data">
+    <div class="wide split">
+      <div><h2>Getting the data right</h2></div>
+      <div>
+        <p>The source file covers January 2013 to May 2023 for rural, urban and combined India, in 27 price categories. It looked clean. It wasn’t.</p>
+        <div class="scroll" style="margin-top:22px">
+          <table class="stack">
+            <thead><tr><th>What I found</th><th>What I did</th></tr></thead>
+            <tbody>
+              <tr><td>April 2019 is missing</td><td>Used the average of March and May</td></tr>
+              <tr><td>April and May 2020 were never collected, because of the lockdown</td><td>Drew a straight line from March to June 2020</td></tr>
+              <tr><td>Totals sit beside their own parts, such as Food and beverages next to Vegetables</td><td>Left the totals out when adding up groups, to avoid double counting</td></tr>
+              <tr><td>July 2020 repeats June, and March 2023 nearly repeats February</td><td>Flagged it and left it alone. I can’t tell if it’s an error</td></tr>
+              <tr><td>No housing index for rural areas</td><td>Left it blank, because MoSPI only compiles it for cities</td></tr>
+              <tr><td>A month spelled “Marcrh”, stray spaces, and dashes for blanks</td><td>Corrected</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:24px">Every estimated cell in the workbook is a visible formula shaded yellow, so nobody mistakes an estimate for a measurement. Then I tested the result: my December 2019 inflation rate came to 7.35%, the same as MoSPI’s published number.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="explore">
+    <div class="wide">
+      <h2>Explore any category</h2>
+      <p style="margin-top:14px">Pick something you buy and compare its price rise with overall inflation.</p>
+      <div class="panel">
+        <div class="ctl">
+          <div><label class="t" for="cat">Category</label><select id="cat"></select></div>
+          <fieldset><legend>Show</legend><div class="pick" id="view">
+            <label><input type="radio" name="view" value="yoy" checked><span>Yearly change</span></label>
+            <label><input type="radio" name="view" value="index"><span>Price level</span></label>
+          </div></fieldset>
+        </div>
+        <div id="category" style="margin-top:26px"></div>
+        <p class="readout" id="readout" aria-live="polite"></p>
+      </div>
+      <p class="small soft" style="margin-top:14px">Rural and urban combined. April 2019, April 2020 and May 2020 are estimates.</p>
+    </div>
+  </section>
+
+  <section class="band mist" id="peak">
+    <div class="wide split">
+      <div><h2>Two honest answers to one question</h2></div>
+      <div>
+        <p>“Which year had the highest inflation?” sounds simple. Compare December with the December before, and 2019 wins because onion and vegetable prices spiked right at the end of the year. Compare whole-year averages, and 2022 wins because prices stayed high for months after the Russia-Ukraine war began.</p>
+        <div class="panel">
+          <div class="ctl"><fieldset><legend>Measure by</legend><div class="pick" id="method">
+            <label><input type="radio" name="method" value="dec" checked><span>December to December</span></label>
+            <label><input type="radio" name="method" value="avg"><span>Average of the year</span></label>
+          </div></fieldset></div>
+          <div id="years" style="margin-top:24px"></div>
+        </div>
+        <p style="margin-top:24px">I reported both and said which is which. A single number would have hidden the real story: 2019 was a sudden shock, 2022 was a long squeeze.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="food">
+    <div class="wide split">
+      <div><h2>Food moves the most, in both directions</h2></div>
+      <div>
+        <figure class="fig" style="margin-top:0">
+          <figcaption><b>Spices rose while cooking oil fell</b><span>Change in price index from May 2022 to May 2023, in points</span></figcaption>
+          <div id="drivers"></div>
+        </figure>
+        <p style="margin-top:24px">Food as a group rose only 3.0% in those twelve months, which sounds calm. Underneath, spices climbed 33 points and oils and fats dropped 32, close to cancelling out. The average was quiet, the kitchen budget wasn’t.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="lockdown">
+    <div class="wide split">
+      <div><h2>What the first lockdown did</h2></div>
+      <div>
+        <figure class="fig" style="margin-top:0">
+          <figcaption><b>Transport and personal care jumped. Education and health cooled.</b><span>Average yearly inflation, 12 months before March 2020 and 12 months from March 2020</span></figcaption>
+          <div id="covid"></div>
+        </figure>
+        <p style="margin-top:24px">Overall inflation rose from 4.5% to 5.8%, and food from 5.5% to 7.2%. Transport rose the most, by 6.2 points, as fuel taxes went up while people stayed at home.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="oil">
+    <div class="wide split">
+      <div><h2>Does expensive oil make everything expensive?</h2></div>
+      <div>
+        <figure class="fig" style="margin-top:0">
+          <figcaption><b>Crude doubled. Household fuel barely noticed at first.</b><span>January 2021 = 100</span></figcaption>
+          <div id="crude"></div>
+        </figure>
+        <p style="margin-top:24px">Less directly than you might think. Crude went from $54.8 a barrel to $116.0 in 17 months. Meat and fish (r = 0.40) and cooking oils (r = 0.38) moved with it in the same month. Fuel and light responded a month later (r = 0.45), and only gently, because petrol and diesel prices are managed.</p>
+        <p>These are moderate correlations on 28 monthly changes. They suggest a link. They don’t prove one.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="dashboard">
+    <div class="wide split">
+      <div><h2>The Excel dashboard</h2></div>
+      <div>
+        <p>One page, five questions, eight charts, each with its takeaway written underneath. A drop-down switches between the two ways of measuring the peak, and the chart titles rewrite themselves to match. It uses SUMIFS with INDEX/MATCH, AVERAGEIFS with EDATE for rolling 12-month windows, and CORREL with a one-month lag.</p>
+        <a class="shot" style="margin-top:24px" href="../assets/img/inflation-dashboard.webp"><img src="../assets/img/inflation-dashboard.webp" width="1500" height="2069" loading="lazy" alt="Excel dashboard with six headline figures and eight charts covering the CPI basket, yearly inflation, food prices, the lockdown and crude oil"></a>
+        <p style="margin-top:18px"><a href="https://github.com/ashud2kone/india-cpi-inflation-analysis/blob/main/excel/India_CPI_Inflation_Dashboard.xlsx">Get the Excel file</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="limits">
+    <div class="wide split">
+      <div><h2>Limits, and what’s next</h2></div>
+      <div>
+        <ul>
+          <li><strong>Equal weights.</strong> The case counts every category the same, which puts food at 51.7% of the basket. Official weights put it near 46%. Re-running with official weights is my first next step.</li>
+          <li><strong>Two estimated oil prices.</strong> March and September 2021 are estimates, and are marked in the workbook.</li>
+          <li><strong>The data stops in May 2023.</strong> It misses the vegetable price spike later that year.</li>
+          <li><strong>The reasons come from reading, not from the data.</strong> Links to onions, the war and fuel taxes are drawn from RBI bulletins, the Economic Survey and news reports, listed in the project files.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <a class="next band" href="warehouse-operations.html" style="background:#ff5a1f;color:#141414">
+    <div class="wide"><span>Next project</span><h2>Why one warehouse kept missing its shipping promise</h2></div>
+  </a>
+</main>
+
+<footer class="foot">
+  <span>Ashutosh Dubey, Hyderabad, India</span>
+  <span><a href="mailto:ashutoshpvt30@gmail.com">Email</a><a href="https://www.linkedin.com/in/ashutosh-dubey18m2/">LinkedIn</a><a href="https://github.com/ashud2kone">GitHub</a></span>
+</footer>
+
+<script src="../assets/charts.js"></script>
+<script src="../assets/inflation-data.js"></script>
+<script>
+const month = i => new Date(2013, i, 1).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
+const yoy = (a, i) => +((a[i] / a[i - 12] - 1) * 100).toFixed(2);
+const pct = (v, axis) => axis ? v + "%" : v.toFixed(2) + "%";
+const year = l => l.slice(-4);
+const all = CPI["General index"], END = all.length;
+const range = (from, to = END) => Array.from({ length: to - from }, (_, k) => from + k);
+/* April 2019 = 75, April and May 2020 = 87 and 88. A yearly change is an estimate if either month is. */
+const GAPS = [75, 87, 88], estimated = i => GAPS.includes(i) || GAPS.includes(i - 12);
+
+{
+  const at = range(48);
+  Charts.line("#hero", {
+    labels: at.map(month), height: 400, table: false, min: 0, max: 9, every: 12, short: year, fmt: pct,
+    title: "Year on year inflation from January 2017 to May 2023",
+    series: [{ name: "Inflation", color: "#fff", width: 3.5, values: at.map(i => yoy(all, i)) }],
+    refs: [{ y: 6, label: "RBI upper limit, 6%" }],
+    marks: [{ i: 83 - 48, label: "Dec 2019: 7.35%", anchor: "end", dx: -12, dy: -6 }, { i: 111 - 48, label: "Apr 2022: 7.79%" }],
+    extra: i => estimated(i + 48) ? "Uses an estimated month" : ""
+  });
+}
+
+/* Explorer */
+const cat = document.querySelector("#cat");
+Object.keys(CPI).filter(k => k !== "General index").forEach(k => cat.add(new Option(k === "Prepared meals, snacks, sweets etc." ? "Prepared meals, snacks and sweets" : k, k)));
+cat.value = "Vegetables";
+const chart = Charts.line("#category", { labels: ["a", "b"], series: [{ name: "", color: "#000", values: [0, 1] }] });
+const update = () => {
+  const k = cat.value, a = CPI[k], label = cat.selectedOptions[0].text;
+  const change = document.querySelector("[name=view]:checked").value === "yoy", from = change ? 12 : 0, at = range(from);
+  const mine = at.map(i => change ? yoy(a, i) : a[i]), base = at.map(i => change ? yoy(all, i) : all[i]), both = mine.concat(base);
+  const lo = Math.min(...both), hi = Math.max(...both), step = change ? 5 : 20;
+  chart.set({
+    labels: at.map(month), height: 380, every: 12, short: year, title: label + " compared with overall prices", endLabels: false,
+    min: Math.floor(Math.min(change ? 0 : 100, lo) / step) * step, max: Math.ceil(hi / step) * step,
+    fmt: change ? pct : (v, axis) => axis ? v : v.toFixed(1),
+    series: [{ name: "All prices", color: "#a3a39e", values: base }, { name: label, color: "#2743d9", width: 3, values: mine }],
+    extra: i => (change ? estimated(i + from) : GAPS.includes(i)) ? "Uses an estimated month" : ""
+  });
+  const rates = range(12).map(i => yoy(a, i)), top = Math.max(...rates), low = Math.min(...rates);
+  const rise = x => Math.round((x[END - 1] / x[0] - 1) * 100);
+  document.querySelector("#readout").textContent = `${label} rose ${rise(a)}% from January 2013 to May 2023, while prices overall rose ${rise(all)}%. Its fastest yearly rise was ${top.toFixed(1)}% in ${month(rates.indexOf(top) + 12)}, and its ${low < 0 ? "biggest fall" : "slowest"} was ${Math.abs(low).toFixed(1)}% in ${month(rates.indexOf(low) + 12)}.`;
+};
+cat.addEventListener("change", update);
+document.querySelector("#view").addEventListener("change", update);
+update();
+
+/* The peak, measured two ways */
+{
+  const years = [2017, 2018, 2019, 2020, 2021, 2022], mean = y => { const s = (y - 2013) * 12; return all.slice(s, s + 12).reduce((a, b) => a + b, 0) / 12; };
+  const by = { dec: years.map(y => yoy(all, (y - 2013) * 12 + 11)), avg: years.map(y => +((mean(y) / mean(y - 1) - 1) * 100).toFixed(2)) };
+  const options = m => { const v = by[m], top = Math.max(...v); return { series: [{ name: "Inflation", color: "#2743d9", colors: v.map(x => x === top ? "#2743d9" : "#a3a39e"), values: v }] }; };
+  const c = Charts.columns("#years", { labels: years.map(String), height: 300, max: 8, fmt: pct, showValues: true, title: "Inflation by year", ...options("dec") });
+  document.querySelector("#method").addEventListener("change", e => c.set(options(e.target.value)));
+}
+
+/* Food */
+Charts.diverging("#drivers", {
+  fmt: v => (v > 0 ? "+" : "−") + Math.abs(v).toFixed(1), up: "#2743d9", down: "#ff5a1f",
+  rows: Object.keys(CPI).slice(0, 12).map(k => ({ label: k.replace(", snacks, sweets etc.", " and snacks"), value: +(CPI[k][END - 1] - CPI[k][END - 13]).toFixed(1) })).sort((a, b) => b.value - a.value)
+});
+
+/* Lockdown: March 2020 is month 86 */
+{
+  const avg = (a, s) => range(s, s + 12).reduce((t, i) => t + (a[i] / a[i - 12] - 1) * 100, 0) / 12;
+  const rows = ["Transport and communication", "Personal care and effects", "Food and beverages", "Fuel and light", "General index", "Clothing and footwear", "Household goods and services", "Housing", "Health", "Education"]
+    .map(k => ({ label: k === "General index" ? "All prices" : k, a: avg(CPI[k], 74), b: avg(CPI[k], 86) })).sort((x, y) => (y.b - y.a) - (x.b - x.a));
+  Charts.dumbbell("#covid", { rows, max: 12, names: ["Before", "After"], colors: ["#a3a39e", "#2743d9"], fmt: v => v.toFixed(1) + "%", change: r => (r.b > r.a ? "+" : "−") + Math.abs(r.b - r.a).toFixed(1) + " pts" });
+}
+
+/* Oil: January 2021 is month 96 */
+{
+  const scale = a => a.map(v => +(v / a[0] * 100).toFixed(1));
+  Charts.line("#crude", {
+    labels: range(96).map(month), height: 360, min: 80, max: 220, every: 6, fmt: (v, axis) => axis ? v : v.toFixed(0), title: "Crude oil, cooking oils and household fuel, indexed",
+    series: [{ name: "Crude oil", color: "#141414", width: 3, values: scale(CRUDE) }, { name: "Oils and fats", color: "#ff5a1f", values: scale(CPI["Oils and fats"].slice(96)) }, { name: "Fuel and light", color: "#2743d9", values: scale(CPI["Fuel and light"].slice(96)) }]
+  });
+}
+</script>
+</body>
+</html>

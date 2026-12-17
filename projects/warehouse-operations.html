@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse operations case study | Ashutosh Dubey</title>
+<meta name="description" content="How I traced late shipments at one of three warehouses to a single step, using Python, MySQL and Excel on 42,479 orders.">
+<link rel="canonical" href="https://ashud2kone.github.io/projects/warehouse-operations.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Why one warehouse kept missing its shipping promise">
+<meta property="og:description" content="A Python, MySQL and Excel case study on 42,479 orders by Ashutosh Dubey.">
+<meta property="og:url" content="https://ashud2kone.github.io/projects/warehouse-operations.html">
+<meta property="og:image" content="https://ashud2kone.github.io/assets/img/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ff5a1f">
+<link rel="icon" href="../assets/img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..112,400..700&display=swap">
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body class="case" style="--field:#ff5a1f;--on:#141414">
+<a class="skip" href="#summary">Skip to the case study</a>
+
+<div class="field">
+  <header class="top">
+    <a class="name" href="../index.html">Ashutosh Dubey</a>
+    <nav aria-label="Main">
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#experience">Experience</a>
+      <a href="../index.html#contact">Contact</a>
+    </nav>
+  </header>
+  <div class="phead">
+    <div class="wide">
+      <h1>Pune wasn’t slow to pack orders. It was slow to start them.</h1>
+      <p class="lead">One of three warehouses kept missing its shipping promise, and the October sale made it worse. I followed 42,479 orders through every step to find where the time went.</p>
+      <dl class="meta">
+        <div><dt>Tools</dt><dd>Python, MySQL, Excel, Jupyter</dd></div>
+        <div><dt>Data</dt><dd>7 tables, simulated, full year 2025</dd></div>
+        <div><dt>Finished</dt><dd>December 2026</dd></div>
+      </dl>
+      <div class="btns">
+        <a class="btn main" href="https://github.com/ashud2kone/warehouse-operations-analytics">Code on GitHub</a>
+        <a class="btn" href="#explore">Explore the data</a>
+      </div>
+      <figure class="heropic">
+        <figcaption class="cap">Average hours from order to shipment. Black is time spent waiting to be picked, white is packing and dispatch.</figcaption>
+        <div id="hero"></div>
+      </figure>
+    </div>
+  </div>
+</div>
+
+<nav class="toc" aria-label="On this page"><div>
+  <a href="#summary">Summary</a>
+  <a href="#data">Data</a>
+  <a href="#cleaning">Cleaning</a>
+  <a href="#explore">Explore</a>
+  <a href="#cause">The cause</a>
+  <a href="#cost">The cost</a>
+  <a href="#sql">SQL</a>
+  <a href="#dashboard">Dashboard</a>
+  <a href="#recommendations">Recommendations</a>
+  <a href="#limits">Limits</a>
+</div></nav>
+
+<main>
+  <section class="band" id="summary">
+    <div class="wide split">
+      <div><h2>The short version</h2></div>
+      <div>
+        <p class="big">The business promises to ship Express orders within 8 hours and Standard orders within 24, and aims to keep that promise 95% of the time. Hyderabad and Bengaluru do. Pune doesn’t, and in October it kept the promise for only 79% of orders.</p>
+        <ul class="keys">
+          <li><b>90.9%</b>of Pune’s orders shipped on time, against a 95% target</li>
+          <li><b>97%</b>of Pune’s gap to Bengaluru is time spent waiting to be picked</li>
+          <li><b>33%</b>of Pune’s peak-season hours were worked by people in their first 90 days</li>
+          <li><b>7x</b>higher complaint rate when an order ships late</li>
+        </ul>
+        <p style="margin-top:34px"><strong>My recommendation:</strong> add picking capacity at Pune for the evening peak, and bring seasonal staff in by August so they are up to speed before October.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="data">
+    <div class="wide split">
+      <div><h2>The data</h2></div>
+      <div>
+        <div class="note"><p><strong>This data is simulated.</strong> Real warehouse data is confidential, so I generated a year that behaves like a real operation: sale-day peaks, a pick, pack and ship flow, a learning curve for new hires, and the mistakes you find in real exports. The findings show how I work. They don’t describe a real company.</p></div>
+        <div class="scroll" style="margin-top:30px">
+          <table class="stack">
+            <thead><tr><th>Table</th><th>What one row is</th><th class="n">Raw rows</th><th class="n">Clean rows</th></tr></thead>
+            <tbody>
+              <tr><td>orders</td><td>One order, with a timestamp for every step</td><td class="n">43,001</td><td class="n">42,479</td></tr>
+              <tr><td>daily_productivity</td><td>One associate’s shift: hours, units, errors</td><td class="n">20,829</td><td class="n">20,643</td></tr>
+              <tr><td>customer_complaints</td><td>One complaint, with its cost</td><td class="n">1,016</td><td class="n">1,006</td></tr>
+              <tr><td>inventory</td><td>One product at one site: system count and shelf count</td><td class="n">360</td><td class="n">357</td></tr>
+              <tr><td>products</td><td>One product, with category and price</td><td class="n">122</td><td class="n">120</td></tr>
+              <tr><td>associates</td><td>One picker or packer, with hire date</td><td class="n">82</td><td class="n">82</td></tr>
+              <tr><td>warehouses</td><td>Hyderabad, Bengaluru or Pune</td><td class="n">3</td><td class="n">3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="cleaning">
+    <div class="wide split">
+      <div><h2>Cleaning it</h2></div>
+      <div>
+        <p>I fixed a value when I could be sure what it should be, and removed the row when I couldn’t. 98.8% of orders survived, and every decision is logged in the notebook.</p>
+        <div class="scroll" style="margin-top:22px">
+          <table class="stack">
+            <thead><tr><th>What was wrong</th><th>What I did</th><th>Why</th></tr></thead>
+            <tbody>
+              <tr><td>347 duplicate orders</td><td>Removed</td><td>Same order ID, identical row</td></tr>
+              <tr><td>639 dates in a second format</td><td>Parsed each format separately</td><td>Letting the library guess can swap day and month without warning</td></tr>
+              <tr><td>Priority written 8 different ways</td><td>Mapped to Express or Standard</td><td>“Std”, “STANDARD” and “standard” are one thing</td></tr>
+              <tr><td>175 impossible orders</td><td>Removed</td><td>Zero quantity, no ship time, or shipped before being placed</td></tr>
+              <tr><td>30 shifts with hours like 85 or 0</td><td>Removed</td><td>85 is probably 8.5, but I can’t prove it</td></tr>
+              <tr><td>413 blank error counts</td><td>Filled with 0</td><td>The system only logs an error when one is found</td></tr>
+              <tr><td>Amounts stored as “₹1,299.00”</td><td>Converted to numbers</td><td>Text can’t be summed</td></tr>
+              <tr><td>10 complaints with no order</td><td>Removed</td><td>They can’t be linked to a site or a ship time</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 style="margin:36px 0 12px">The date problem, in code</h3>
+        <pre><code># two formats in one column: 2025-01-05 10:30:00 and 05-01-2025 10:30
+format_1 = pd.to_datetime(orders["order_datetime"], format="%Y-%m-%d %H:%M:%S", errors="coerce")
+format_2 = pd.to_datetime(orders["order_datetime"], format="%d-%m-%Y %H:%M", errors="coerce")
+
+orders["order_datetime"] = format_1.fillna(format_2)
+print("Rows that could not be parsed:", orders["order_datetime"].isna().sum())   # 0</code></pre>
+        <p><a href="https://github.com/ashud2kone/warehouse-operations-analytics/blob/main/notebooks/01_data_cleaning.ipynb">See the full cleaning notebook</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="explore">
+    <div class="wide">
+      <h2>Explore the year yourself</h2>
+      <p style="margin-top:14px">Choose a warehouse and an order type. Try Pune and watch October.</p>
+      <div class="panel">
+        <div class="ctl">
+          <fieldset><legend>Warehouse</legend><div class="pick" id="site">
+            <label><input type="radio" name="site" value="" checked><span>All</span></label>
+            <label><input type="radio" name="site" value="H"><span>Hyderabad</span></label>
+            <label><input type="radio" name="site" value="B"><span>Bengaluru</span></label>
+            <label><input type="radio" name="site" value="P"><span>Pune</span></label>
+          </div></fieldset>
+          <fieldset><legend>Order type</legend><div class="pick" id="type">
+            <label><input type="radio" name="type" value="" checked><span>All</span></label>
+            <label><input type="radio" name="type" value="E"><span>Express</span></label>
+            <label><input type="radio" name="type" value="S"><span>Standard</span></label>
+          </div></fieldset>
+        </div>
+        <div class="kpis" id="kpis" aria-live="polite"></div>
+        <div class="two">
+          <div><h3>Orders shipped each month</h3><div id="volume"></div></div>
+          <div><h3>Share shipped on time <span class="soft" style="font-weight:400">(dashed line: 95% target)</span></h3><div id="ontime"></div></div>
+        </div>
+        <p class="readout" id="readout"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="cause">
+    <div class="wide split">
+      <div><h2>Finding the cause</h2></div>
+      <div>
+        <p class="big">I asked three questions in order. Each answer ruled something out.</p>
+
+        <figure class="fig">
+          <figcaption><b>When does it go wrong? Every site dips in October, but Pune falls the furthest.</b><span>Share of orders shipped on time, by month. The dashed line is the 95% target.</span></figcaption>
+          <div id="months"></div>
+        </figure>
+        <p style="margin-top:18px">Shipped orders jumped 33% from September to October. On Pune’s busiest days, with more than 1.5 times its normal volume, only 82.9% shipped on time. Bengaluru held 94.2% under the same pressure. So volume is the trigger, but it isn’t the whole explanation.</p>
+
+        <figure class="fig" style="margin-top:52px">
+          <figcaption><b>Which step is slow? The wait before picking.</b><span>Average hours in each step, shipped orders</span></figcaption>
+          <div id="steps"></div>
+        </figure>
+        <p style="margin-top:18px">Once an order is picked, all three sites take about the same time to pack and dispatch it. That clears the packers and the carriers. The difference is in how long an order sits before anyone picks it, which points to picking capacity.</p>
+
+        <figure class="fig" style="margin-top:52px">
+          <figcaption><b>Why is picking short? Pune faced its peak with a new team.</b><span>Share of October and November hours worked by associates in their first 90 days</span></figcaption>
+          <div id="newshare"></div>
+        </figure>
+        <div class="scroll" style="margin-top:34px">
+          <table>
+            <thead><tr><th></th><th class="n">Experienced</th><th class="n">First 90 days</th></tr></thead>
+            <tbody>
+              <tr><td>Units picked per hour</td><td class="n">92.4</td><td class="n"><span class="hot">65.5</span></td></tr>
+              <tr><td>Units packed per hour</td><td class="n">123.4</td><td class="n"><span class="hot">89.8</span></td></tr>
+              <tr><td>Picking errors per 1,000 units</td><td class="n">1.56</td><td class="n"><span class="hot">3.81</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="margin-top:18px">New associates are about 28% slower and make roughly 2.5 times more errors. That’s normal while people learn. The problem is timing: at Pune, a third of the hours in the busiest two months came from people still learning.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="cost">
+    <div class="wide split">
+      <div><h2>What it costs</h2></div>
+      <div>
+        <figure class="fig" style="margin-top:0">
+          <figcaption><b>Late orders turn into complaints</b><span>Share of orders that received a complaint</span></figcaption>
+          <div id="late"></div>
+        </figure>
+        <div class="two" style="margin-top:52px">
+          <figure class="fig" style="margin:0">
+            <figcaption><b>Late delivery is the most common complaint</b><span>Number of complaints</span></figcaption>
+            <div id="issues"></div>
+          </figure>
+          <figure class="fig" style="margin:0">
+            <figcaption><b>But wrong, damaged and missing items cost the money</b><span>Refunds, replacements and credits, ₹ thousand</span></figcaption>
+            <div id="concession"></div>
+          </figure>
+        </div>
+        <p style="margin-top:30px">These are two different problems. Faster picking reduces the number of complaints. More accurate picking reduces the bill: 95% of the ₹7.4 lakh paid out went on wrong, damaged and missing items.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="sql">
+    <div class="wide split">
+      <div><h2>The SQL behind it</h2></div>
+      <div>
+        <p>I loaded the clean tables into MySQL 8 with primary and foreign keys, then wrote 20 queries, each answering one business question. Here are three of them.</p>
+
+        <details class="q" open><summary>Where does the time go at each warehouse?</summary><div>
+<pre><code>SELECT
+    warehouse_id,
+    ROUND(AVG(TIMESTAMPDIFF(MINUTE, order_datetime, picked_at)) / 60.0, 2) AS order_to_pick_hrs,
+    ROUND(AVG(TIMESTAMPDIFF(MINUTE, picked_at, packed_at)) / 60.0, 2)      AS pick_to_pack_hrs,
+    ROUND(AVG(TIMESTAMPDIFF(MINUTE, packed_at, shipped_at)) / 60.0, 2)     AS pack_to_ship_hrs
+FROM vw_shipped_orders
+GROUP BY warehouse_id
+ORDER BY order_to_pick_hrs DESC;</code></pre>
+          <div class="scroll"><table><thead><tr><th>Warehouse</th><th class="n">Order to pick</th><th class="n">Pick to pack</th><th class="n">Pack to ship</th></tr></thead><tbody>
+            <tr><td>WH03 Pune</td><td class="n"><span class="hot">6.50</span></td><td class="n">0.78</td><td class="n">1.57</td></tr>
+            <tr><td>WH01 Hyderabad</td><td class="n">3.58</td><td class="n">0.67</td><td class="n">1.56</td></tr>
+            <tr><td>WH02 Bengaluru</td><td class="n">2.54</td><td class="n">0.67</td><td class="n">1.55</td></tr>
+          </tbody></table></div>
+        </div></details>
+
+        <details class="q"><summary>Are late shipments more likely to get a complaint?</summary><div>
+<pre><code>-- LEFT JOIN keeps orders with no complaint, otherwise the rate would be 100%
+SELECT
+    CASE WHEN v.is_on_time = 1 THEN 'Shipped on time' ELSE 'Shipped late' END AS shipment,
+    COUNT(DISTINCT v.order_id) AS shipped_orders,
+    COUNT(c.complaint_id) AS complaints,
+    ROUND(100.0 * COUNT(c.complaint_id) / COUNT(DISTINCT v.order_id), 2) AS complaint_rate_pct
+FROM vw_shipped_orders v
+LEFT JOIN customer_complaints c ON v.order_id = c.order_id
+GROUP BY shipment;</code></pre>
+          <div class="scroll"><table><thead><tr><th>Shipment</th><th class="n">Orders</th><th class="n">Complaints</th><th class="n">Rate</th></tr></thead><tbody>
+            <tr><td>Shipped late</td><td class="n">1,982</td><td class="n">273</td><td class="n"><span class="hot">13.77%</span></td></tr>
+            <tr><td>Shipped on time</td><td class="n">39,442</td><td class="n">733</td><td class="n">1.86%</td></tr>
+          </tbody></table></div>
+        </div></details>
+
+        <details class="q"><summary>Which products matter most? (ABC analysis with window functions)</summary><div>
+<pre><code>WITH sku_units AS (
+    SELECT sku_id, SUM(quantity) AS units
+    FROM vw_shipped_orders
+    GROUP BY sku_id
+),
+running_total AS (
+    SELECT sku_id, units,
+           SUM(units) OVER (ORDER BY units DESC, sku_id) AS cumulative_units,
+           SUM(units) OVER () AS total_units
+    FROM sku_units
+),
+classified AS (
+    SELECT sku_id, units, total_units,
+           CASE WHEN 100.0 * cumulative_units / total_units &lt;= 70 THEN 'A'
+                WHEN 100.0 * cumulative_units / total_units &lt;= 90 THEN 'B'
+                ELSE 'C' END AS abc_class
+    FROM running_total
+)
+SELECT abc_class, COUNT(*) AS sku_count, SUM(units) AS units_shipped,
+       ROUND(100.0 * SUM(units) / MAX(total_units), 1) AS pct_of_units
+FROM classified
+GROUP BY abc_class
+ORDER BY abc_class;</code></pre>
+          <div class="scroll"><table><thead><tr><th>Class</th><th class="n">Products</th><th class="n">Units</th><th class="n">Share of units</th></tr></thead><tbody>
+            <tr><td>A</td><td class="n"><span class="hot">20</span></td><td class="n">43,817</td><td class="n"><span class="hot">70.0%</span></td></tr>
+            <tr><td>B</td><td class="n">45</td><td class="n">12,451</td><td class="n">19.9%</td></tr>
+            <tr><td>C</td><td class="n">55</td><td class="n">6,368</td><td class="n">10.2%</td></tr>
+          </tbody></table></div>
+          <p style="margin-top:16px">Eight of these A-class stock locations were below their reorder point at year end, and one was already empty.</p>
+        </div></details>
+        <p style="margin-top:24px"><a href="https://github.com/ashud2kone/warehouse-operations-analytics/blob/main/sql/04_business_questions.sql">See all 20 queries</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="dashboard">
+    <div class="wide split">
+      <div><h2>The Excel dashboard</h2></div>
+      <div>
+        <p>For a manager who lives in Excel, I put the same numbers on one page. Two drop-downs filter everything, and every figure is a live formula (COUNTIFS, SUMIFS, AVERAGEIFS, INDEX/MATCH on named ranges), with no macros.</p>
+        <a class="shot" style="margin-top:24px" href="../assets/img/warehouse-dashboard.webp"><img src="../assets/img/warehouse-dashboard.webp" width="1600" height="1665" loading="lazy" alt="Excel dashboard with six KPI cards, monthly order volume, on-time rate, category and complaint charts, and a warehouse comparison table"></a>
+        <p style="margin-top:18px"><a href="https://github.com/ashud2kone/warehouse-operations-analytics/blob/main/excel/Warehouse_Operations_Dashboard.xlsx">Get the Excel file</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="recommendations">
+    <div class="wide split">
+      <div><h2>What I’d do about it</h2></div>
+      <div class="scroll">
+        <table class="stack">
+          <thead><tr><th>Do this</th><th>Because</th><th>Watch this number</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Add pickers at Pune for the 7 pm to 10 pm order peak</strong></td><td>The wait before picking is where 97% of Pune’s delay sits</td><td>Hours from order to pick</td></tr>
+            <tr><td><strong>Hire seasonal staff by August and pair each with a buddy</strong></td><td>New people need about 90 days, and a third of peak hours came from them</td><td>Share of October hours from new staff</td></tr>
+            <tr><td><strong>Alert the site lead when a day falls below 90% on time</strong></td><td>Late orders are seven times more likely to bring a complaint</td><td>Daily on-time rate</td></tr>
+            <tr><td><strong>Add a scan check at packing for the 20 top products</strong></td><td>Picking mistakes drive most of the concession bill</td><td>Wrong and missing item complaints</td></tr>
+            <tr><td><strong>Count those 20 products every week</strong></td><td>They are 70% of units, and Pune’s stock records are right only 94.2% of the time</td><td>Stock accuracy by site</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band mist" id="limits">
+    <div class="wide split">
+      <div><h2>Limits, and what’s next</h2></div>
+      <div>
+        <ul>
+          <li><strong>Simulated data.</strong> The patterns were built in, so the value here is in measuring and tracing them, not in discovering them.</li>
+          <li><strong>Averages hide the spread.</strong> Pune’s average wait is 6.5 hours but its median is 2.6. Most orders are fine, and a minority on peak days wait a very long time.</li>
+          <li><strong>On time means shipped, not delivered.</strong> There is no carrier data.</li>
+          <li><strong>Correlation isn’t proof.</strong> Volume, staffing and delay move together. A pilot at one site would test the cause.</li>
+          <li><strong>No wage data.</strong> Before hiring earlier, I’d compare its cost with the cost of late orders.</li>
+        </ul>
+        <p style="margin-top:24px">With real data, my next step would be an hourly staffing model: expected orders in, pickers needed out.</p>
+      </div>
+    </div>
+  </section>
+
+  <a class="next band" href="india-inflation.html" style="background:#2743d9;color:#fff">
+    <div class="wide"><span>Next project</span><h2>What really drives inflation in India</h2></div>
+  </a>
+</main>
+
+<footer class="foot">
+  <span>Ashutosh Dubey, Hyderabad, India</span>
+  <span><a href="mailto:ashutoshpvt30@gmail.com">Email</a><a href="https://www.linkedin.com/in/ashutosh-dubey18m2/">LinkedIn</a><a href="https://github.com/ashud2kone">GitHub</a></span>
+</footer>
+
+<script src="../assets/charts.js"></script>
+<script src="../assets/warehouse-data.js"></script>
+<script>
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const SITES = { H: "Hyderabad", B: "Bengaluru", P: "Pune" };
+const COLOR = { H: "#2743d9", B: "#0c8f7f", P: "#ff5a1f" };
+const num = v => Math.round(v).toLocaleString("en-IN");
+const one = v => v.toFixed(1);
+const pct = (v, axis) => axis ? v + "%" : v.toFixed(1) + "%";
+
+/* Add up the rows that match a filter. Columns are described in warehouse-data.js */
+const total = test => {
+  const t = { n: 0, ok: 0, rev: 0, wait: 0, pack: 0, ship: 0, comp: 0, cost: 0 };
+  WAREHOUSE.cube.filter(test).forEach(r => Object.keys(t).forEach((k, i) => t[k] += r[i + 3]));
+  return t;
+};
+const perSite = k => total(r => r[0] === k);
+
+Charts.stack("#hero", {
+  showLegend: false, fmt: v => one(v),
+  parts: [{ name: "Waiting to be picked", color: "#141414" }, { name: "Packing and dispatch", color: "#fff", text: "#141414" }],
+  rows: ["P", "H", "B"].map(k => { const t = perSite(k); return { label: SITES[k], values: [t.wait / t.n, (t.pack + t.ship) / t.n] }; })
+});
+
+/* Explorer */
+const volume = Charts.columns("#volume", { labels: MONTHS, height: 270, fmt: num, title: "Orders shipped each month", series: [{ name: "Orders", color: "#141414", values: Array(12).fill(1) }] });
+const ontime = Charts.line("#ontime", { labels: MONTHS, height: 270, min: 75, max: 100, fmt: pct, title: "Share of orders shipped on time each month", refs: [{ y: 95, label: "" }], series: [{ name: "On time", color: "#ff5a1f", values: Array(12).fill(95), width: 3 }] });
+const update = () => {
+  const s = document.querySelector("[name=site]:checked").value, p = document.querySelector("[name=type]:checked").value;
+  const match = r => (!s || r[0] === s) && (!p || r[1] === p);
+  const t = total(match), m = MONTHS.map((_, i) => total(r => match(r) && r[2] === i + 1));
+  const rate = m.map(x => +(x.ok / x.n * 100).toFixed(1)), worst = rate.indexOf(Math.min(...rate));
+  const cards = [
+    [num(t.n), "orders shipped"],
+    ["₹" + (t.rev / 1e5).toFixed(1) + " lakh", "revenue"],
+    [one(t.ok / t.n * 100) + "%", t.ok / t.n >= .95 ? "on time, meets 95% target" : "on time, below 95% target"],
+    [one((t.wait + t.pack + t.ship) / t.n) + " hrs", "order to shipment"],
+    [(t.comp / t.n * 100).toFixed(2) + "%", "of orders got a complaint"],
+    ["₹" + (t.cost / 1e5).toFixed(2) + " lakh", "refunds, replacements, credits"]
+  ];
+  const box = document.querySelector("#kpis");
+  box.textContent = "";
+  cards.forEach(([v, l], i) => {
+    const d = document.createElement("div"), b = document.createElement("b"), n = document.createElement("span");
+    n.textContent = v; if (i === 2 && t.ok / t.n < .95) n.className = "hot";
+    b.append(n); d.append(b, l); box.append(d);
+  });
+  volume.set({ series: [{ name: "Orders", color: "#141414", values: m.map(x => x.n) }] });
+  ontime.set({ min: Math.min(75, Math.floor(Math.min(...rate) / 5) * 5), series: [{ name: "On time", color: "#ff5a1f", values: rate, width: 3 }] });
+  const missed = rate.filter(r => r < 95).length, who = (s ? SITES[s] : "All sites together") + (p ? (p === "E" ? ", Express orders" : ", Standard orders") : "");
+  document.querySelector("#readout").textContent = `${who}: ${missed ? `missed the 95% target in ${missed} of 12 months` : "met the 95% target every month"}. The weakest was ${MONTHS[worst]} at ${one(rate[worst])}%, when orders waited ${one(m[worst].wait / m[worst].n)} hours on average before picking, against ${one(t.wait / t.n)} across the year.`;
+};
+document.querySelectorAll("#site, #type").forEach(f => f.addEventListener("change", update));
+update();
+
+/* The cause */
+Charts.line("#months", {
+  labels: MONTHS, height: 350, min: 75, max: 100, fmt: pct, title: "On-time rate by month and warehouse",
+  refs: [{ y: 95, label: "" }],
+  series: ["H", "B", "P"].map(k => ({ name: SITES[k], color: COLOR[k], width: k === "P" ? 4 : 2.5, values: MONTHS.map((_, i) => { const t = total(r => r[0] === k && r[2] === i + 1); return +(t.ok / t.n * 100).toFixed(1); }) }))
+});
+Charts.stack("#steps", {
+  fmt: v => v.toFixed(1),
+  parts: [{ name: "Waiting to be picked", color: "#ff5a1f", text: "#141414" }, { name: "Pick to pack", color: "#141414" }, { name: "Pack to ship", color: "#a3a39e", text: "#141414" }],
+  rows: ["P", "H", "B"].map(k => { const t = perSite(k); return { label: SITES[k], values: [t.wait / t.n, t.pack / t.n, t.ship / t.n] }; })
+});
+Charts.bars("#newshare", { fmt: v => v + "%", max: 40, rows: [{ label: "Pune", value: 33.3, color: "#ff5a1f" }, { label: "Hyderabad", value: 11.7, color: "#a3a39e" }, { label: "Bengaluru", value: 11.0, color: "#a3a39e" }] });
+
+/* The cost */
+Charts.bars("#late", { fmt: v => v + "%", rows: [{ label: "Shipped late", value: 13.8, color: "#ff5a1f" }, { label: "Shipped on time", value: 1.9 }] });
+Charts.bars("#issues", { rows: [{ label: "Late delivery", value: 357, color: "#ff5a1f" }, { label: "Wrong item", value: 256 }, { label: "Damaged item", value: 208 }, { label: "Missing item", value: 185 }] });
+Charts.bars("#concession", { rows: [{ label: "Late delivery", value: 39, color: "#ff5a1f" }, { label: "Wrong item", value: 284 }, { label: "Damaged item", value: 215 }, { label: "Missing item", value: 203 }] });
+</script>
+</body>
+</html>
